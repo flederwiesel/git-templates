@@ -1,0 +1,27 @@
+#!/bin/bash
+
+set -euo pipefail
+
+GITDIR=$(git -C "$PWD" rev-parse --absolute-git-dir)
+REPO=$(git -C "$PWD" rev-parse --show-toplevel)
+
+# Only on initial checkout
+if [ ! -f "$GITDIR/hooks/post-checkout.done" ]; then
+	# If there is a signed pre-commit file
+	if [ -f "$REPO/.pre-commit-config.yaml" ] &&
+	   [ -f "$REPO/.pre-commit-config.yaml.sig" ] ; then
+	   # Verify signature
+	   if gpg --verify \
+			"$REPO/.pre-commit-config.yaml.sig" \
+			"$REPO/.pre-commit-config.yaml"; then
+			# If pre-commit is present on the system
+			if command -v pre-commit > /dev/null; then
+				# Initialise pre-commit
+				cd "$REPO"
+				pre-commit install
+			fi
+		fi
+	fi
+
+	:> "$GITDIR/hooks/post-checkout.done"
+fi
